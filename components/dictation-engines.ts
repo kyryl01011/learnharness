@@ -182,7 +182,7 @@ function batchSession(config: DictationRunConfig, events: SessionEvents): Dictat
 			void (async () => {
 				try {
 					const response = await fetch(`/api/stt/transcribe/${config.engine}`, {
-						method: "POST", headers: { "Content-Type": "application/octet-stream", "x-dictation-config": encodeURIComponent(JSON.stringify(config)) },
+						method: "POST", headers: { "Content-Type": "application/octet-stream", "x-dictation-config": encodeURIComponent(JSON.stringify({ ...config, inputDevice: undefined })) },
 						body: pcm, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(300_000)]),
 					});
 					const body = await response.json() as { text?: unknown; message?: unknown };

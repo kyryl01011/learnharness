@@ -32,7 +32,7 @@ import type {
 import { BACKGROUND_MODEL_ROLES, CACHE_RETENTIONS, COMPACTION_THRESHOLD_FLOOR, CUSTOM_MODEL_PIN_FLOOR, DISCLOSURE_KINDS, EXTRACTION_CHUNK_TOKENS_FLOOR, isTranscriptMaxWidth, MODEL_SLOTS, TRANSCRIPT_WIDTH_MAX_REM, TRANSCRIPT_WIDTH_MIN_REM } from "../core/settings.ts";
 import { WRITABLE_TOOL_KEYS } from "../core/pending.ts";
 import { isSearchEngineId, SEARCH_ENGINES } from "../core/search.ts";
-import { isDictationLanguage, isDictationEngineId, isGroqDictationModel } from "../core/dictation.ts";
+import { isDictationInputDevice, isDictationLanguage, isDictationEngineId, isGroqDictationModel } from "../core/dictation.ts";
 import { normalizeBaseUrl, sanitizeDictationSettings } from "../core/settings.ts";
 import { parseFileAccessSettings } from "../core/file-access.ts";
 
@@ -484,6 +484,7 @@ export function parseCompactionSettingsBody(body: unknown): SettingsBodyResult<C
 export function parseDictationSettingsBody(body: unknown): SettingsBodyResult<DictationSettings> {
 	const raw = asRecord(body);
 	if (!raw) return { ok: false, error: "Invalid JSON body" };
+	if (raw.inputDevice !== undefined && !isDictationInputDevice(raw.inputDevice)) return { ok: false, error: "Invalid microphone" };
 	if (raw.language !== undefined && !isDictationLanguage(raw.language)) return { ok: false, error: "Unsupported dictation language" };
 	if (raw.engine !== undefined && !isDictationEngineId(raw.engine)) return { ok: false, error: "Unsupported dictation engine" };
 	if (raw.groqModel !== undefined && !isGroqDictationModel(raw.groqModel)) return { ok: false, error: "Unsupported Groq dictation model" };

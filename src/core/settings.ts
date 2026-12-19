@@ -36,7 +36,7 @@ import { ANTIGRAVITY_PROVIDER } from "./contracts/antigravity.ts";
 import type { ModelRole } from "../../config.ts";
 import type { ChatSettings } from "./contracts/chat.ts";
 import { isSearchEngineId, type SearchEngineId } from "./search.ts";
-import { isDictationLanguage, isDictationEngineId, isGroqDictationModel, type DictationEngineId, type DictationLanguage, type GroqDictationModel } from "./dictation.ts";
+import { isDictationInputDevice, isDictationLanguage, isDictationEngineId, isGroqDictationModel, type DictationEngineId, type DictationLanguage, type GroqDictationModel } from "./dictation.ts";
 import { parseFileAccessSettings, type FileAccessSettings } from "./file-access.ts";
 import { COLOR_OVERRIDE_KEYS, isThemeId, type AppearanceColorOverrides } from "./themes.ts";
 import type { KeyAction } from "./keyboard.ts";
@@ -356,6 +356,8 @@ export interface DictationSettings {
 	/** Absent preserves existing Deepgram setups; selection is never inferred from other keys. */
 	engine?: DictationEngineId;
 	language?: DictationLanguage;
+	/** Device IDs change with the Electron server origin. Store the label instead. */
+	inputDevice?: string | null;
 	customBaseUrl?: string;
 	customModel?: string;
 	groqModel?: GroqDictationModel;
@@ -364,6 +366,7 @@ export interface DictationSettings {
 export function sanitizeDictationSettings(raw: Record<string, unknown>): DictationSettings {
 	const result: DictationSettings = {};
 	if (isDictationEngineId(raw.engine)) result.engine = raw.engine;
+	if (isDictationInputDevice(raw.inputDevice)) result.inputDevice = raw.inputDevice?.trim() ?? null;
 	if (isDictationLanguage(raw.language)) result.language = raw.language;
 	if (typeof raw.customBaseUrl === "string" && raw.customBaseUrl.length <= 2048) result.customBaseUrl = normalizeBaseUrl(raw.customBaseUrl);
 	if (typeof raw.customModel === "string" && raw.customModel.length <= 256) result.customModel = raw.customModel.trim();
@@ -612,7 +615,7 @@ export const FACTORY_SETTINGS: FactorySettings = {
 	version: CURRENT_SETTINGS_VERSION,
 	agent: { workerRequestConcurrency: 8 },
 	general: { autoUpdate: true },
-	dictation: { engine: "deepgram", language: "en", customBaseUrl: "", customModel: "", groqModel: "whisper-large-v3-turbo" },
+	dictation: { engine: "deepgram", language: "en", inputDevice: null, customBaseUrl: "", customModel: "", groqModel: "whisper-large-v3-turbo" },
 	appearance: {
 		theme: "default",
 		background: null, // null = the active theme's background

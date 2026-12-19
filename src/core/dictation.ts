@@ -125,6 +125,10 @@ export const BATCH_DICTATION_LANGUAGES: typeof DICTATION_LANGUAGES = [
 		.sort((a, b) => a.label.localeCompare(b.label, "en")),
 ];
 
+export function isDictationInputDevice(value: unknown): value is string | null {
+	return value === null || (typeof value === "string" && value.trim().length > 0);
+}
+
 export function isDictationLanguage(value: unknown): value is DictationLanguage {
 	return DICTATION_LANGUAGES.some(({ code }) => code === value);
 }

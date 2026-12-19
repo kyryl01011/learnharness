@@ -386,11 +386,18 @@ function createWindow(url, beforeLoad) {
 	// and we do not ship that.
 	// "local-fonts": the appearance section's reading-font picker (2026-09-26).
 	const allowedPermissions = new Set(["media", "clipboard-sanitized-write", "local-fonts"]);
+	const parseOrigin = (value) => {
+		if (!value) return null;
+		try {
+			return new URL(value).origin;
+		} catch {
+			return null;
+		}
+	};
 	const fromOwnOrigin = (origin, permission) =>
-		origin === allowedOrigin() && allowedPermissions.has(permission);
+		parseOrigin(origin) === allowedOrigin() && allowedPermissions.has(permission);
 	session.defaultSession.setPermissionRequestHandler((_wc, permission, callback, details) => {
-		const requestOrigin = details.requestingUrl ? new URL(details.requestingUrl).origin : null;
-		callback(fromOwnOrigin(requestOrigin, permission));
+		callback(fromOwnOrigin(details.requestingUrl, permission));
 	});
 	session.defaultSession.setPermissionCheckHandler((_wc, permission, origin) => {
 		return fromOwnOrigin(origin, permission);

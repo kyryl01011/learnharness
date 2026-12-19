@@ -5,6 +5,7 @@ import { Loader2Icon, MicIcon, SquareIcon } from "lucide-react";
 import { useSettingsDialog } from "@/components/settings/settings-dialog";
 import { Hint } from "@/components/ui/hint";
 import { DICTATION_SAMPLE_RATE } from "@/src/core";
+import { resolveAudioInputDeviceId } from "@/components/dictation-devices";
 import { useDictationLanguage } from "@/components/dictation-preference";
 import { setDictationActive } from "@/components/dictation-state";
 import { dispatchFocusedPluginShortcut } from "@/components/plugin-input-focus";
@@ -268,6 +269,10 @@ export function useDictation({ append, destination = "primary", disabled = false
 			const config = await confirmRecordingConfig();
 			if (gen !== genRef.current) return;
 			if (!config) throw new DictationSetupError("Choose a dictation engine in Settings.", "dictation");
+			const deviceId = config.inputDevice ? await resolveAudioInputDeviceId(config.inputDevice) : null;
+			if (gen !== genRef.current) return;
+			const disconnected = () => new Error(`Microphone "${config.inputDevice}" is not connected`);
+			if (config.inputDevice && !deviceId) throw disconnected();
 			const session = await startDictationSession(config, {
 				ready: () => { if (gen === genRef.current && phaseRef.current === "connecting") setPhase("recording"); },
 				limit: () => { if (gen === genRef.current) stop(); },
@@ -279,9 +284,23 @@ export function useDictation({ append, destination = "primary", disabled = false
 			}, error => {
 				if (gen === genRef.current) cleanup(error instanceof DictationTransportError ? error.transcript : "", { error });
 			});
-			const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+			const stream = await navigator.mediaDevices.getUserMedia({
+				audio: {
+					channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+					...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+				},
+			});
 			if (gen !== genRef.current) { for (const track of stream.getTracks()) track.stop(); return; }
 			streamRef.current = stream;
+			if (deviceId) {
+				for (const track of stream.getTracks()) {
+					track.addEventListener("ended", () => {
+						if (gen !== genRef.current || streamRef.current !== stream) return;
+						captureFailureRef.current = { error: disconnected() };
+						stop();
+					}, { once: true });
+				}
+			}
 			const { ctx, module } = ensureAudioGraph();
 			await module;
 			if (ctx.state === "suspended") await ctx.resume();

@@ -83,6 +83,23 @@ describe("Batch language hint contract", () => {
 	});
 });
 
+it("persists microphone selection, rejects invalid labels and restores system default", async () => {
+	const { PUT } = await import("../app/api/settings/[section]/route.ts");
+	const put = (inputDevice: unknown) => PUT(new Request("http://localhost/api/settings/dictation", {
+		method: "PUT", headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ engine: "deepgram", language: "ru", inputDevice }),
+	}), { params: Promise.resolve({ section: "dictation" }) });
+	assert.equal((await put("Rode NT-USB")).status, 200);
+	const saved = { engine: "deepgram", language: "ru", inputDevice: "Rode NT-USB" };
+	assert.deepEqual(readSettings()?.dictation, saved);
+	for (const invalid of ["   ", 42, false]) {
+		assert.equal((await put(invalid)).status, 400);
+		assert.deepEqual(readSettings()?.dictation, saved);
+	}
+	assert.equal((await put(null)).status, 200);
+	assert.deepEqual(readSettings()?.dictation, { ...saved, inputDevice: null });
+});
+
 const testData = mkdtempSync(path.join(tmpdir(), "lh-dictation-settings-"));
 process.env.LH_DATA_DIR = testData;
 after(() => { rmSync(testData, { recursive: true, force: true }); });
